@@ -63,7 +63,12 @@ class TestGameSetup(unittest.TestCase):
             with patch('pygame.display.flip'):
                 with patch('pygame.quit'):
                     with patch('sys.exit'):
-                        with patch('pygame.draw.circle'):
+                        with patch('pygame.draw.circle'), patch('pygame.font.SysFont'):
+                            # pygame.font.SysFont is real, uninitialized SDL
+                            # font state too (added in the Win/Lose Conditions
+                            # section's HUD rendering) -- same underlying
+                            # cause as pygame.key.get_pressed above, mocked
+                            # the same way rather than truly calling into SDL.
                             run_game()
                         mock_clock_instance.tick.assert_called_with(60)
 
@@ -94,7 +99,7 @@ class TestGameSetup(unittest.TestCase):
             with patch('pygame.display.flip'):
                 with patch('pygame.quit'):
                     with patch('sys.exit'):
-                        with patch('pygame.draw.circle'):
+                        with patch('pygame.draw.circle'), patch('pygame.font.SysFont'):
                             run_game()
                         self.assertFalse(mock_clock_instance.tick.call_count == 0)
 
