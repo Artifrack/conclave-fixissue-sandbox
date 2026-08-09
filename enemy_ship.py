@@ -12,6 +12,10 @@ class EnemyShip:
         self.angle = 0.0
         self.velocity_x = 0.0
         self.velocity_y = 0.0
+        
+        # Combat attributes
+        self.health = 100
+        self.active = True
 
     def update(self, dt, player_pos=None):
         if self.state == "patrol":

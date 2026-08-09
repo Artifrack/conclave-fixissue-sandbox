@@ -1,4 +1,5 @@
 import unittest
+from collections import defaultdict
 from unittest.mock import patch, MagicMock
 import pygame
 import sys
@@ -14,6 +15,13 @@ class TestGameSetup(unittest.TestCase):
         mock_screen = MagicMock()
         mock_set_mode.return_value = mock_screen
         mock_clock_instance = MagicMock()
+        # Real gap: game.py now computes dt = clock.tick(60) / 1000.0 (added
+        # in the Combat Mechanics section, to drive real physics), but this
+        # mock never used to need a real return value here since the
+        # original code only called tick() for its side effect. Without a
+        # real number, dt becomes a MagicMock and breaks real arithmetic
+        # deeper in player.update() -- 16ms is a plausible real frame time.
+        mock_clock_instance.tick.return_value = 16
         mock_clock.return_value = mock_clock_instance
 
         screen, clock = init_game()
@@ -24,35 +32,61 @@ class TestGameSetup(unittest.TestCase):
         self.assertEqual(screen, mock_screen)
         self.assertEqual(clock, mock_clock_instance)
 
+    @patch('pygame.key.get_pressed')
     @patch('pygame.init')
     @patch('pygame.display.set_mode')
     @patch('pygame.display.set_caption')
     @patch('pygame.time.Clock')
-    def test_frame_rate_consistency(self, mock_clock, mock_caption, mock_set_mode, mock_init):
+    def test_frame_rate_consistency(self, mock_clock, mock_caption, mock_set_mode, mock_init, mock_get_pressed):
         from game import run_game
         mock_screen = MagicMock()
         mock_set_mode.return_value = mock_screen
         mock_clock_instance = MagicMock()
+        # Real gap: game.py now computes dt = clock.tick(60) / 1000.0 (added
+        # in the Combat Mechanics section, to drive real physics), but this
+        # mock never used to need a real return value here since the
+        # original code only called tick() for its side effect. Without a
+        # real number, dt becomes a MagicMock and breaks real arithmetic
+        # deeper in player.update() -- 16ms is a plausible real frame time.
+        mock_clock_instance.tick.return_value = 16
         mock_clock.return_value = mock_clock_instance
+        # Real gap: run_game() now calls the real pygame.key.get_pressed()
+        # (added in the same section, to read player input), which needs a
+        # genuinely initialized SDL video system -- but pygame.init() itself
+        # is mocked here, so it never really initializes. defaultdict(bool)
+        # supports the same key_dict[key_constant] indexing run_game() uses,
+        # defaulting every key to "not pressed" with no real SDL call at all.
+        mock_get_pressed.return_value = defaultdict(bool)
 
         with patch('pygame.event.get') as mock_event_get:
             mock_event_get.return_value = [MagicMock(type=pygame.QUIT)]
             with patch('pygame.display.flip'):
                 with patch('pygame.quit'):
                     with patch('sys.exit'):
-                        run_game()
+                        with patch('pygame.draw.circle'):
+                            run_game()
                         mock_clock_instance.tick.assert_called_with(60)
 
+    @patch('pygame.key.get_pressed')
     @patch('pygame.init')
     @patch('pygame.display.set_mode')
     @patch('pygame.display.set_caption')
     @patch('pygame.time.Clock')
-    def test_event_loop_handling(self, mock_clock, mock_caption, mock_set_mode, mock_init):
+    def test_event_loop_handling(self, mock_clock, mock_caption, mock_set_mode, mock_init, mock_get_pressed):
         from game import run_game
         mock_screen = MagicMock()
         mock_set_mode.return_value = mock_screen
         mock_clock_instance = MagicMock()
+        # Real gap: game.py now computes dt = clock.tick(60) / 1000.0 (added
+        # in the Combat Mechanics section, to drive real physics), but this
+        # mock never used to need a real return value here since the
+        # original code only called tick() for its side effect. Without a
+        # real number, dt becomes a MagicMock and breaks real arithmetic
+        # deeper in player.update() -- 16ms is a plausible real frame time.
+        mock_clock_instance.tick.return_value = 16
         mock_clock.return_value = mock_clock_instance
+        # See test_frame_rate_consistency's note on why this is needed now.
+        mock_get_pressed.return_value = defaultdict(bool)
 
         quit_event = MagicMock(type=pygame.QUIT)
         with patch('pygame.event.get') as mock_event_get:
@@ -60,7 +94,8 @@ class TestGameSetup(unittest.TestCase):
             with patch('pygame.display.flip'):
                 with patch('pygame.quit'):
                     with patch('sys.exit'):
-                        run_game()
+                        with patch('pygame.draw.circle'):
+                            run_game()
                         self.assertFalse(mock_clock_instance.tick.call_count == 0)
 
 

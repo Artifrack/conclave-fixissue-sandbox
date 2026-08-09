@@ -14,6 +14,10 @@ class PlayerShip:
         self.drag_rate = 0.05      # velocity decay per second
         self.turn_speed = 3.0      # radians/sec^2
         self.max_angular_velocity = 4.0 # radians/sec
+        
+        # Combat attributes
+        self.health = 100
+        self.active = True
 
     def update(self, dt, keys):
         # Handle turning
