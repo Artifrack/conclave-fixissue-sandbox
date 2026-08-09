@@ -104,9 +104,12 @@ def run_game():
         screen.fill((0, 0, 0))
         
         if state_manager.game_state == "playing":
-            # Render player
-            pygame.draw.circle(screen, (0, 255, 0), (int(player.x), int(player.y)), 20)
-            
+            # Render player as a real directional triangle sprite, not a
+            # plain circle -- PlayerShip.draw() was added by the Full Game
+            # Integration section but never actually wired into the render
+            # loop, so it was genuinely never called until this fix.
+            player.draw(screen)
+
             # Render enemies
             for enemy in enemies:
                 pygame.draw.circle(screen, (255, 0, 0), (int(enemy.x), int(enemy.y)), 20)

@@ -63,12 +63,17 @@ class TestGameSetup(unittest.TestCase):
             with patch('pygame.display.flip'):
                 with patch('pygame.quit'):
                     with patch('sys.exit'):
-                        with patch('pygame.draw.circle'), patch('pygame.font.SysFont'):
+                        with patch('pygame.draw.circle'), patch('pygame.font.SysFont'), patch('pygame.draw.polygon'):
                             # pygame.font.SysFont is real, uninitialized SDL
                             # font state too (added in the Win/Lose Conditions
                             # section's HUD rendering) -- same underlying
                             # cause as pygame.key.get_pressed above, mocked
                             # the same way rather than truly calling into SDL.
+                            # pygame.draw.polygon (PlayerShip.draw(), wired
+                            # into the render loop as part of this same fix
+                            # pass) needs a real Surface, not the MagicMock
+                            # screen this test uses -- same class of gap,
+                            # same fix.
                             run_game()
                         mock_clock_instance.tick.assert_called_with(60)
 
@@ -99,7 +104,7 @@ class TestGameSetup(unittest.TestCase):
             with patch('pygame.display.flip'):
                 with patch('pygame.quit'):
                     with patch('sys.exit'):
-                        with patch('pygame.draw.circle'), patch('pygame.font.SysFont'):
+                        with patch('pygame.draw.circle'), patch('pygame.font.SysFont'), patch('pygame.draw.polygon'):
                             run_game()
                         self.assertFalse(mock_clock_instance.tick.call_count == 0)
 
