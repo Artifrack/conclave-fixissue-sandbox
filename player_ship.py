@@ -1,4 +1,5 @@
 import math
+import pygame
 
 class PlayerShip:
     def __init__(self, x=0.0, y=0.0, angle=0.0):
@@ -18,6 +19,7 @@ class PlayerShip:
         # Combat attributes
         self.health = 100
         self.active = True
+        self.size = 20  # radius for drawing
 
     def update(self, dt, keys):
         # Handle turning
@@ -47,6 +49,18 @@ class PlayerShip:
         # Update position
         self.x += math.cos(self.angle) * self.velocity * dt
         self.y += math.sin(self.angle) * self.velocity * dt
+
+    def draw(self, screen):
+        # Draw a triangle pointing in the direction of the angle
+        tip_x = self.x + self.size * math.cos(self.angle)
+        tip_y = self.y + self.size * math.sin(self.angle)
+        left_x = self.x + self.size * math.cos(self.angle + 2.5)
+        left_y = self.y + self.size * math.sin(self.angle + 2.5)
+        right_x = self.x + self.size * math.cos(self.angle - 2.5)
+        right_y = self.y + self.size * math.sin(self.angle - 2.5)
+        
+        points = [(tip_x, tip_y), (left_x, left_y), (right_x, right_y)]
+        pygame.draw.polygon(screen, (0, 150, 255), points)
 
     def get_movement_vector(self):
         return (math.cos(self.angle) * self.velocity, math.sin(self.angle) * self.velocity)
